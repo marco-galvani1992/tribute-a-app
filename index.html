@@ -406,7 +406,7 @@
   .riga-pf .celle { display: flex; gap: 4px; flex: 0 0 auto; }
   .riga-pf .chip { padding: 6px 9px; min-height: 40px; font-size: 13px; }
 </style>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-sJHyRnHzSgdhz5KP9G1fjWjQMW1YiMsI8BUA+9PMCcI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-tO1PJBhSPPIjCI1jereUS+ozJom+pEvJuahogJXZc1Y='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -426,8 +426,9 @@
 
 <script>
 // ─── Versione e changelog: VERSIONE deve essere uguale alla prima voce (lo controlla il test)
-var VERSIONE = '0.62';
+var VERSIONE = '0.63';
 var CHANGELOG = [
+  { v: '0.63', data: '2026-12-10', testo: 'Nuovo show aggiornato con la lavagna del 1/12: lo show in cinque parti con l\'intro scritta, quattro blocchi con i brani già assegnati (quelli con 💡 sono proposte da valutare), 18 brani italiani da sistemare e le nuove cose da decidere.' },
   { v: '0.62', data: '2026-11-27', testo: 'Nuova sezione per il nuovo show (Progetti → il suo nome): Show (concept, filo della serata, formazione, proposte), Scaletta a blocchi con il repertorio, energia e durata, Conti con i numeri che si cambiano e i risultati che si ricalcolano subito, Ricerca e Da decidere. Tutto modificabile da tutti e tre.' },
   { v: '0.61', data: '2026-11-25', testo: 'Domande fra noi: se qualcuno deve confermare una cosa (per esempio un anticipo ricevuto), entrando trova la domanda e risponde con un tocco. Resta in cima a Eventi finché non risponde.' },
   { v: '0.60', data: '2026-11-25', testo: 'Numeri rifatti: totale sicuro con barra (incassato, da incassare, in forse a parte), cosa c\'è da incassare adesso, da dove arrivano i clienti (Passaparola, Instagram/Sito, Musiqua, Showgroup, Matrimonio.com) per anno del concerto o di arrivo, fattura e contanti. Negli eventi si sceglie come pagano e l\'app calcola da sola il netto (in fattura resta l\'89%). Cassa: c\'è il saldo, lo scrive Pope; rimborsi e spese della cassa si scalano da soli. Notifiche sul telefono (Altro → 🔔). Nei sondaggi chi ha scritto "No" nel calendario Disponibilità parte già segnato.' },
