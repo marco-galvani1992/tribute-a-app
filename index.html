@@ -405,6 +405,10 @@
   .riga-pf .tenue { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; }
   .riga-pf .celle { display: flex; gap: 4px; flex: 0 0 auto; }
   .riga-pf .chip { padding: 6px 9px; min-height: 40px; font-size: 13px; }
+  /* Date in tasca (v0.66) */
+  .tasca-t { position: absolute; top: 0; bottom: 18%; background: none; border: 0; padding: 0; cursor: pointer; }
+  .tasca-t:hover { background: rgba(255,255,255,.05); }
+  details summary { cursor: pointer; padding: 6px 0; }
   /* Social (v0.65) */
   .fil-quotidiano { --fil: #5cc28a; } .fil-pro { --fil: #5b9cf0; } .fil-tecnico { --fil: #ef6b5b; }
   .so-riga { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-left: 4px solid var(--fil); padding: 8px 0 8px 10px; color: inherit; font: inherit; }
@@ -422,7 +426,7 @@
   .so-pf { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 8px; }
   .so-pf label { display: flex; gap: 6px; align-items: center; margin: 0; font-weight: 400; }
 </style>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-d681v7TvpsFtY5kC9T2xuxDcMGM/9HnMgqgSUyWXN+s='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-LoBif2XJ4qwjrExbG6Hz0k6SVrmRX8kMrAUPwxQnu5E='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -442,8 +446,9 @@
 
 <script>
 // ─── Versione e changelog: VERSIONE deve essere uguale alla prima voce (lo controlla il test)
-var VERSIONE = '0.65';
+var VERSIONE = '0.66';
 var CHANGELOG = [
+  { v: '0.66', data: '2026-12-16', testo: 'Numeri → Date in tasca: quante date avevamo già confermato per ogni stagione, mese per mese, per capire se rispetto all\'anno prima stiamo andando meglio. Nuova casella "Data presa il" negli eventi: da adesso si scrive da sola quando una data viene confermata; per il passato è ricostruita dal calendario e dai preventivi.' },
   { v: '0.65', data: '2026-12-16', testo: 'Nuova sezione Social (in Progetti): idee e contenuti divisi in Quotidiano, Pro e Tecnico, a che punto sono, calendario del mese e obiettivi (1 tecnico al mese, 1 Pro alla settimana). Avviso in Eventi e notifica quando manca qualcosa; dopo un concerto propone foto e video dal live. Si pubblica a mano su Instagram, TikTok e Facebook.' },
   { v: '0.64', data: '2026-12-15', testo: 'Prezzi IVA esclusa nei preventivi. Matrimoni: acconto in fattura di 300 € + IVA, il resto in busta il giorno dell\'evento. Sagre, feste private e aziende: tutto + IVA 22%, acconto 30% + IVA. Locali: come prima. Anche i conti in Numeri seguono queste regole per i preventivi salvati da adesso.' },
   { v: '0.63', data: '2026-12-10', testo: 'Nuovo show aggiornato con la lavagna del 1/12: lo show in cinque parti con l\'intro scritta, quattro blocchi con i brani già assegnati (quelli con 💡 sono proposte da valutare), 18 brani italiani da sistemare e le nuove cose da decidere.' },
@@ -578,6 +583,7 @@ var LISTINO_V = 'Matrimonio';       // listino mostrato in Altro > Listino
 var VOCE_L = null;                  // voce di listino nel popup
 var SEL_P = '';                     // progetto aperto
 var FILTRO_PR = 'attivo';
+var TASCA_I = -1;                   // Date in tasca: mese toccato nel grafico (-1 = oggi)
 var NUM_TAB = 'incassi';            // Numeri: incassi | spese | cassa | pagamenti
 var SEL_PV = '';                    // sondaggio prove aperto
 var PF = null;                      // sondaggio prove in scrittura
@@ -623,7 +629,7 @@ var OBBLIGATORI = [['titolo', 'nome'], ['tipo', 'tipo'], ['luogo', 'luogo'], ['a
 // Modulo di modifica: [gruppo, [[campo, etichetta, tipo], ...]]
 var FORM = [
   ['Evento', [['titolo', 'Nome evento', 'text'], ['tipo', 'Tipo', 'sel:tipi'], ['stato', 'Stato', 'sel:stati']]],
-  ['Quando', [['data', 'Data', 'date'], ['arrivo', 'Arrivo nostro', 'time'], ['inizio', 'Inizio show', 'time'],
+  ['Quando', [['data', 'Data', 'date'], ['confermatoIl', 'Data presa il (quando ci hanno confermato)', 'date'], ['arrivo', 'Arrivo nostro', 'time'], ['inizio', 'Inizio show', 'time'],
     ['fine', 'Fine (se diversa da arrivo + ore standard)', 'time'], ['soundcheck', 'Soundcheck / montaggio', 'text']]],
   ['Dove', [['luogo', 'Luogo', 'text'], ['indirizzo', 'Indirizzo o link Google Maps', 'text'], ['sopralluogo', 'Sopralluogo', 'text']]],
   ['Contatto', [['referente', 'Referente', 'text'], ['telefono', 'Telefono', 'tel'],
@@ -3227,6 +3233,91 @@ function barre(gruppi) {
   }).join('') + '</div>';
 }
 
+// ── Date in tasca (v0.66): quante date avevamo già confermato per una stagione, mese per mese, a partire da gennaio dell'anno prima ──
+var COLORI_TASCA = ['#338ced', '#00a888', '#e76624']; // validati sul fondo scuro (tutte le coppie, anche daltonici): dalla stagione più vecchia alla più nuova
+function fineMese(a, m) { var x = new Date(a, m + 1, 0); return a + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
+/** Per ogni stagione: eventi confermati dell'anno, quelli con il giorno della conferma, e quante date in tasca alla fine di ogni mese (0 = gen dell'anno prima … 23 = dic). */
+function datiTasca() {
+  var oggi = DATI.oggi, quest = Number(oggi.slice(0, 4));
+  var conf = ((DATI.eventi) || []).filter(function (e) { return e.stato === 'confermato' && e.data; });
+  var anni = {}; conf.forEach(function (e) { var a = Number(e.data.slice(0, 4)); if (a <= quest + 1) anni[a] = true; });
+  return Object.keys(anni).map(Number).sort().slice(-3).map(function (a) {
+    var ev = conf.filter(function (e) { return Number(e.data.slice(0, 4)) === a; });
+    var noti = ev.filter(function (e) { return /^\d{4}-\d{2}-\d{2}$/.test(e.confermatoIl || ''); });
+    var a1 = a - 1, Y0 = Number(oggi.slice(0, 4)), M0 = Number(oggi.slice(5, 7)), D0 = Number(oggi.slice(8, 10));
+    var finoA = function (giorno) {
+      var l = noti.filter(function (e) { return e.confermatoIl <= giorno; });
+      return { n: l.length, soldi: l.reduce(function (t, e) { return t + num(e.totale); }, 0) };
+    };
+    var punti = [];
+    for (var i = 0; i < 24; i++) {
+      var g = fineMese(a1 + Math.floor(i / 12), i % 12);
+      if (g > oggi) { // il pezzo di oggi: da fine mese scorso a oggi
+        punti.push(Object.assign({ i: (Y0 - a1) * 12 + M0 - 2 + D0 / new Date(Y0, M0, 0).getDate(), oggi: true }, finoA(oggi)));
+        break;
+      }
+      punti.push(Object.assign({ i: i }, finoA(g)));
+    }
+    return { anno: a, tutti: ev, noti: noti, ignoti: ev.filter(function (e) { return noti.indexOf(e) < 0; }), punti: punti, finoA: finoA };
+  });
+}
+function vistaTasca() {
+  var st = datiTasca(), quest = Number(DATI.oggi.slice(0, 4));
+  if (!st.length) return '<p class="vuoto">Ancora nessuna data confermata.</p>';
+  var prossima = st[st.length - 1];
+  st.forEach(function (s) { // stesso punto della corsa: stesso giorno e mese, gli stessi anni prima della stagione
+    s.allora = (quest - (prossima.anno - s.anno)) + DATI.oggi.slice(4);
+    s.aOggi = s.finoA(s.allora);
+  });
+  var h = '<div class="carta eroe"><div class="tenue">Date già confermate per il ' + prossima.anno + ' a oggi (' + esc(dataIt(DATI.oggi)) + ')</div>' +
+    '<div class="grosso">' + prossima.aOggi.n + ' date</div><div class="tenue" style="margin-bottom:6px">' + euro(prossima.aOggi.soldi) + ' già in tasca</div>' +
+    st.slice(0, -1).reverse().map(function (s) {
+      var d = prossima.aOggi.n - s.aOggi.n;
+      return '<div style="margin-top:4px">Per il ' + s.anno + ', al ' + esc(dataIt(s.allora)) + ', erano <b>' + s.aOggi.n + '</b> (' + euro(s.aOggi.soldi) + ') → ' +
+        '<b>' + (d > 0 ? '+' + d + ' quest\'anno 👍' : d < 0 ? d + ' quest\'anno' : 'uguale') + '</b></div>';
+    }).join('') + '</div>';
+  // grafico: una linea per stagione, asse x = 24 mesi (dall'anno prima alla stagione), y = date in tasca
+  var W = 340, H = 210, sx = 30, dx = 10, sy = 12, gy = 34, max = Math.max.apply(null, st.map(function (s) { return s.noti.length; }).concat([4]));
+  max = Math.ceil(max / 4) * 4;
+  var X = function (i) { return sx + Math.max(0, i + 1) / 24 * (W - sx - dx); }, Y = function (n) { return H - gy - n / max * (H - gy - sy); };
+  var g = '';
+  for (var k = 0; k <= 4; k++) { var v = max / 4 * k; g += '<line x1="' + sx + '" x2="' + (W - dx) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="rgba(255,255,255,.08)"/><text x="' + (sx - 5) + '" y="' + (Y(v) + 3.5) + '" text-anchor="end" font-size="10" fill="var(--tenue)">' + v + '</text>'; }
+  ['gen', 'apr', 'lug', 'ott', 'gen', 'apr', 'lug', 'ott'].forEach(function (m, j) { g += '<text x="' + X(j * 3 - 1) + '" y="' + (H - gy + 14) + '" font-size="10" fill="var(--tenue)">' + m + '</text>'; });
+  g += '<line x1="' + X(11) + '" x2="' + X(11) + '" y1="' + sy + '" y2="' + (H - gy) + '" stroke="rgba(255,255,255,.2)" stroke-dasharray="3 3"/>' +
+    '<text x="' + X(5) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10" fill="var(--tenue)">anno prima</text>' +
+    '<text x="' + X(17) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10" fill="var(--tenue)">anno della stagione</text>';
+  var sel = TASCA_I >= 0 ? TASCA_I : -1;
+  if (sel >= 0) g += '<line x1="' + X(sel) + '" x2="' + X(sel) + '" y1="' + sy + '" y2="' + (H - gy) + '" stroke="var(--testo)" stroke-width="1"/>';
+  st.forEach(function (s, n) {
+    var col = COLORI_TASCA[COLORI_TASCA.length - st.length + n], pt = [{ i: -1, n: 0 }].concat(s.punti);
+    g += '<polyline fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" points="' + pt.map(function (p) { return X(p.i).toFixed(1) + ',' + Y(p.n).toFixed(1); }).join(' ') + '"/>';
+    var u = pt[pt.length - 1];
+    g += '<circle cx="' + X(u.i) + '" cy="' + Y(u.n) + '" r="4" fill="' + col + '" stroke="#15343a" stroke-width="2"/>';
+    if (sel >= 0 && s.punti[sel]) g += '<circle cx="' + X(sel) + '" cy="' + Y(s.punti[sel].n) + '" r="4" fill="' + col + '" stroke="#15343a" stroke-width="2"/>';
+  });
+  // zone da toccare: una per mese (più larghe della linea)
+  var tocchi = '';
+  for (var t = 0; t < 24; t++) tocchi += '<button class="tasca-t" style="left:' + ((X(t - 0.5) / W) * 100) + '%;width:' + (100 / 24 * (W - sx - dx) / W) + '%" data-az="tascaMese" data-v="' + t + '" aria-label="mese ' + (t + 1) + '"></button>';
+  var nomeMese = function (i) { return MESI_LUNGHI[i % 12] + (i < 12 ? ' dell\'anno prima' : ''); };
+  var dettaglio = sel >= 0 ? '<b>Fine ' + esc(nomeMese(sel)) + '</b>: ' + st.map(function (s) { var p = s.punti[sel]; return s.anno + ' → ' + (p ? p.n + ' date (' + euro(p.soldi) + ')' : '—'); }).join(' · ')
+    : 'Tocca un mese del grafico per vedere i numeri.';
+  h += '<h2>Date in tasca, mese per mese</h2><div class="carta"><div class="voci3" style="margin:0 0 6px">' + st.map(function (s, n) {
+      return '<span><b style="background:' + COLORI_TASCA[COLORI_TASCA.length - st.length + n] + ';display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px"></b>stagione ' + s.anno + '</span>';
+    }).join('') + '</div>' +
+    '<div style="position:relative;max-width:620px"><svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Date confermate per stagione, mese per mese">' + g + '</svg>' + tocchi + '</div>' +
+    '<p class="tenue" style="margin:6px 0 0;font-size:13px">' + dettaglio + '</p></div>';
+  // quanto è affidabile: date senza giorno di conferma
+  h += '<h2>Quanto è preciso</h2><div class="carta"><p style="margin-top:0">Nel grafico ci sono solo le date di cui sappiamo quando sono state prese ' +
+    '(dal calendario, dai preventivi accettati o scritte a mano). Le altre si completano da ✏️ Modifica → <b>Data presa il</b>.</p>' +
+    st.map(function (s) {
+      return '<details><summary><b>' + s.anno + '</b>: ' + s.noti.length + ' su ' + s.tutti.length + ' date con il giorno' + (s.ignoti.length ? ' · ' + s.ignoti.length + ' da completare' : ' ✓') + '</summary>' +
+        s.ignoti.sort(function (a, b) { return a.data < b.data ? -1 : 1; }).map(function (e) {
+          return '<button class="btn-link" style="display:block" data-az="apri" data-id="' + esc(e.id) + '">' + esc(dataIt(e.data) + ' · ' + e.titolo) + ' ›</button>';
+        }).join('') + '</details>';
+    }).join('') + '</div>';
+  return h;
+}
+
 function vistaRiepilogo() {
   var a = anni();
   if (!a.length) return '<h1>Riepilogo</h1><p class="vuoto">Ancora nessun evento.</p>';
@@ -3234,11 +3325,12 @@ function vistaRiepilogo() {
   var r = calcolaRiepilogo(ANNO_RIEP);
   var maxMese = Math.max.apply(null, r.mesi.map(function (m) { return m.fatto + m.futuro; }).concat([1]));
   var tessera = function (n, l, forte) { return '<div class="tessera' + (forte ? ' forte' : '') + '"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>'; };
-  var schede = '<h1>Numeri</h1><div class="chips">' + [['incassi', '💶 Incassi'], ['spese', '📉 Spese e ROI'], ['cassa', '🏦 Cassa'], ['pagamenti', '💳 Pagamenti']].map(function (t) {
+  var schede = '<h1>Numeri</h1><div class="chips">' + [['incassi', '💶 Incassi'], ['tasca', '📈 Date in tasca'], ['spese', '📉 Spese e ROI'], ['cassa', '🏦 Cassa'], ['pagamenti', '💳 Pagamenti']].map(function (t) {
       return '<button class="chip' + (NUM_TAB === t[0] ? ' attivo' : '') + '" data-az="numTab" data-v="' + t[0] + '">' + t[1] + '</button>';
     }).join('') + '</div>';
   if (NUM_TAB === 'pagamenti') return schede + vistaPagamenti();
   if (NUM_TAB === 'cassa') return schede + vistaCassa();
+  if (NUM_TAB === 'tasca') return schede + vistaTasca();
   var testa = schede + '<div class="chips">' + a.map(function (x) {
       return '<button class="chip' + (x === ANNO_RIEP ? ' attivo' : '') + '" data-az="annoRiep" data-v="' + x + '">' + x + '</button>';
     }).join('') + '</div>';
@@ -3824,6 +3916,7 @@ var COMANDI = {
   },
   // spese
   numTab: function (d) { NUM_TAB = d.v; disegna(); },
+  tascaMese: function (d) { TASCA_I = TASCA_I === Number(d.v) ? -1 : Number(d.v); disegna(); },
   rispondiDomanda: function (d) {
     var x = domandeMie().filter(function (y) { return y.id === d.id; })[0];
     if (!x) return;
