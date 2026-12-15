@@ -405,8 +405,24 @@
   .riga-pf .tenue { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; }
   .riga-pf .celle { display: flex; gap: 4px; flex: 0 0 auto; }
   .riga-pf .chip { padding: 6px 9px; min-height: 40px; font-size: 13px; }
+  /* Social (v0.65) */
+  .fil-quotidiano { --fil: #5cc28a; } .fil-pro { --fil: #5b9cf0; } .fil-tecnico { --fil: #ef6b5b; }
+  .so-riga { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-left: 4px solid var(--fil); padding: 8px 0 8px 10px; color: inherit; font: inherit; }
+  .so-riga + .so-riga { border-top: 1px solid var(--bordo); }
+  .so-riga .t { flex: 1; min-width: 0; } .so-riga .ev-tit, .so-riga .ev-sotto { white-space: normal; overflow: visible; }
+  .so-obiettivi .tessera { border-top: 4px solid var(--fil); }
+  .so-obiettivi .tessera { padding: 10px; } .so-obiettivi .l { font-size: 12px; }
+  .so-obiettivi .tessera.manca { box-shadow: inset 0 0 0 1px var(--rosso); }
+  .so-mese { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 12px; }
+  .so-mese .gs { color: var(--tenue); font-size: 10px; text-transform: uppercase; }
+  .so-mese .g { min-height: 40px; border-radius: 8px; background: rgba(255,255,255,.04); padding: 3px 0; }
+  .so-mese .g.oggi { box-shadow: inset 0 0 0 1px var(--arancio); }
+  .so-mese .g i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin: 1px; background: var(--fil); }
+  .so-mese .g i.cavo { background: none; box-shadow: inset 0 0 0 1.5px var(--fil); }
+  .so-pf { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 8px; }
+  .so-pf label { display: flex; gap: 6px; align-items: center; margin: 0; font-weight: 400; }
 </style>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-u+JsJEwWTc89Cleh6ZihFIJeIeNwNAA/PwB+RcANWrQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-d681v7TvpsFtY5kC9T2xuxDcMGM/9HnMgqgSUyWXN+s='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -426,8 +442,9 @@
 
 <script>
 // ─── Versione e changelog: VERSIONE deve essere uguale alla prima voce (lo controlla il test)
-var VERSIONE = '0.64';
+var VERSIONE = '0.65';
 var CHANGELOG = [
+  { v: '0.65', data: '2026-12-16', testo: 'Nuova sezione Social (in Progetti): idee e contenuti divisi in Quotidiano, Pro e Tecnico, a che punto sono, calendario del mese e obiettivi (1 tecnico al mese, 1 Pro alla settimana). Avviso in Eventi e notifica quando manca qualcosa; dopo un concerto propone foto e video dal live. Si pubblica a mano su Instagram, TikTok e Facebook.' },
   { v: '0.64', data: '2026-12-15', testo: 'Prezzi IVA esclusa nei preventivi. Matrimoni: acconto in fattura di 300 € + IVA, il resto in busta il giorno dell\'evento. Sagre, feste private e aziende: tutto + IVA 22%, acconto 30% + IVA. Locali: come prima. Anche i conti in Numeri seguono queste regole per i preventivi salvati da adesso.' },
   { v: '0.63', data: '2026-12-10', testo: 'Nuovo show aggiornato con la lavagna del 1/12: lo show in cinque parti con l\'intro scritta, quattro blocchi con i brani già assegnati (quelli con 💡 sono proposte da valutare), 18 brani italiani da sistemare e le nuove cose da decidere.' },
   { v: '0.62', data: '2026-11-27', testo: 'Nuova sezione per il nuovo show (Progetti → il suo nome): Show (concept, filo della serata, formazione, proposte), Scaletta a blocchi con il repertorio, energia e durata, Conti con i numeri che si cambiano e i risultati che si ricalcolano subito, Ricerca e Da decidere. Tutto modificabile da tutti e tre.' },
@@ -568,6 +585,7 @@ var DISP = {};                      // calendario Disponibilità: { data: { memb
 var RIEP_PER = 'concerto', SISTEMA = ''; // Numeri: canali per anno del concerto | arrivo; elenco da sistemare aperto
 var VOTI_ATTESA = {}, TIMER_VOTI = 0; // voti toccati e non ancora mandati: { sondaggio: { giorno: voto } }
 var PR_TAB = 'gantt', PR_CHI = '';  // Progetti: gantt | lista, e persona
+var SO_TAB = 'calendario', SO_MESE = '', SO_FIL = ''; // Social: scheda, mese del calendario (yyyy-mm), filtro per filone
 var SEL_F = '', F_TAB = 'show', F_FILTRO = { q: '', dec: '' }, F_AGGIUNGI = ''; // format aperto, scheda, filtro del repertorio, blocco a cui si aggiungono brani
 var GANTT = { zoom: 'settimane', chiusi: {}, x: null };
 var TAB = { anno: null, solo: '', tipo: '', q: '', ord: 'data', giu: false }; // tabella delle date
@@ -591,7 +609,7 @@ var VISTE = [
 ]; // "Altro" è sul nome in alto a destra
 // vista "figlia" -> voce della barra da accendere
 var PADRE = { evento: 'eventi', modifica: 'eventi', calendario: 'eventi', confronto: 'altro', doppioni: 'contatti', contatto: 'contatti', modello: 'messaggi',
-  preventivo: 'preventivi', recap: 'eventi', tabella: 'eventi', formato: 'progetti', prove: 'eventi', prova: 'eventi', provaform: 'eventi', progetto: 'progetti' };
+  preventivo: 'preventivi', recap: 'eventi', tabella: 'eventi', formato: 'progetti', social: 'progetti', prove: 'eventi', prova: 'eventi', provaform: 'eventi', progetto: 'progetti' };
 var COLORE_STATO_P = { bozza: 'neutra', inviato: 'att', accettato: 'ok', rifiutato: 'no' };
 var EMOJI_RUOLO = { Sposi: '💍', 'Wedding planner': '📋', Location: '🏛️', Fotografo: '📷', Videomaker: '🎥', Catering: '🍽️', Organizzatore: '🎤', Altro: '👤' };
 var ETICHETTA_CANALE = { mail: '📧 mail', whatsapp: '💬 WhatsApp', fatto: '✓ a mano', saltato: '⏭ saltato' };
@@ -789,6 +807,7 @@ function disegna() {
   else if (V === 'progetti') h = vistaProgetti();
   else if (V === 'progetto') h = vistaProgetto();
   else if (V === 'formato') h = vistaFormato();
+  else if (V === 'social') h = vistaSocial();
   else h = vistaEventi();
   $('app').innerHTML = h;
   dopoDisegno();
@@ -906,6 +925,10 @@ function vistaEventi() {
     '<div class="barra"><button class="btn-link" data-az="apriCalendario">📅 Solo nel calendario ›</button>' +
     '<button class="btn-link" data-vai="recap">📣 Recap prossime date ›</button></div>';
   h += cartaProve();
+  var sm = socialManca();
+  if (sm.length) h += '<button class="carta avviso-pag" data-vai="social">📱 Social: manca ' + sm.map(function (o) {
+    return 'il contenuto ' + FILONI_SO[o.fil][1] + ' di ' + o.quando;
+  }).join(' e ') + ' ›</button>';
   var pv = pagamentiVicini();
   if (pv.length) h += '<button class="carta avviso-pag" data-az="vaiPagamenti">💳 ' + pv.map(function (p) {
     var g = fraGiorni(p);
@@ -1976,6 +1999,7 @@ function vistaProgetti() {
   var l = progetti().filter(function (p) { return !FILTRO_PR || p.stato === FILTRO_PR; }).sort(function (a, b) { return (a.scadenza || '9') < (b.scadenza || '9') ? -1 : 1; });
   var h = '<div class="barra"><h1>Progetti</h1><button class="btn" data-az="nuovoProgetto">+ Nuovo</button></div>' +
     '<div class="chips">' + [['gantt', '📊 Gantt'], ['lista', '☑️ Da fare']].map(function (x) { return '<button class="chip' + (PR_TAB === x[0] ? ' attivo' : '') + '" data-az="prTab" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
+    '<button class="chip" data-vai="social">📱 Social</button>' +
     formati().map(function (f) { return '<button class="chip" data-az="apriFormato" data-id="' + esc(f.id) + '">🎒 ' + esc(f.nome) + '</button>'; }).join('') +
     (PR_TAB === 'gantt' ? '<span class="sep"></span>' + Object.keys(ZOOM_GANTT).map(function (z) { return '<button class="chip' + (GANTT.zoom === z ? ' attivo' : '') + '" data-az="prZoom" data-v="' + z + '">' + z + '</button>'; }).join('') + '<span class="sep"></span><button class="chip" data-az="prOggi">oggi</button>' : '') + '</div>';
   if (PR_TAB === 'lista') return h + listaCompitiHtml();
@@ -2002,6 +2026,128 @@ function vistaProgetto() {
     '<button class="btn-link" data-az="nuovoCompito">+ Aggiungi un compito</button></div>' +
     (fatti.length ? '<h2>Fatti (' + fatti.length + ')</h2><div class="carta">' + fatti.map(function (x) { return rigaCompito(x); }).join('') + '</div>' : '') +
     '<div class="azioni"><button class="btn-sec" data-az="modificaProgetto">✏️ Modifica</button><button class="btn-pericolo" data-az="chiediEliminaProgetto">Elimina</button></div>';
+}
+
+// ── Social (v0.65): calendario editoriale. Si pubblica a mano su Instagram, TikTok e Facebook; l'app tiene il conto degli obiettivi. ──
+var FILONI_SO = { quotidiano: ['🟢', 'Quotidiano'], pro: ['🔵', 'Pro'], tecnico: ['🔴', 'Tecnico'] };
+var EMOJI_STATO_SO = { idea: '💡', 'da girare': '🎬', 'da montare': '✂️', pronto: '✅', pubblicato: '📲' };
+function social() { return (DATI && DATI.social) || []; }
+function contenutoSo(id) { return social().filter(function (x) { return x.id === id; })[0]; }
+function lunediDi(d) { var p = parti(d), dow = new Date(p.a, p.m - 1, p.g).getDay(); return piuGiorni(d, -((dow + 6) % 7)); }
+/** Obiettivi: pubblicati nel periodo, e quelli già avviati (non più solo idee) con la data nel periodo. */
+function obiettiviSo() {
+  var oggi = DATI.oggi, lun = lunediDi(oggi), dom = piuGiorni(lun, 6), mese = oggi.slice(0, 7);
+  var conta = function (fil, da, a) {
+    var l = social().filter(function (x) { return x.filone === fil; });
+    return { fatti: l.filter(function (x) { return x.pubblicato && x.pubblicato >= da && x.pubblicato <= a; }).length,
+      inProgramma: l.filter(function (x) { return !x.pubblicato && x.stato !== 'idea' && x.data >= da && x.data <= a; }).length };
+  };
+  return [
+    Object.assign({ fil: 'tecnico', quando: 'questo mese', corto: 'nel mese', serve: 1 }, conta('tecnico', mese + '-01', mese + '-31')),
+    Object.assign({ fil: 'pro', quando: 'questa settimana', corto: 'in settimana', serve: 1 }, conta('pro', lun, dom)),
+    Object.assign({ fil: 'quotidiano', quando: 'questo mese', corto: 'nel mese', serve: 0 }, conta('quotidiano', mese + '-01', mese + '-31'))
+  ];
+}
+function socialManca() { return social().length ? obiettiviSo().filter(function (o) { return o.serve && o.fatti + o.inProgramma < o.serve; }) : []; }
+function liveIgnorati() { try { return JSON.parse(localStorage.getItem('soLiveNo') || '[]'); } catch (e) { return []; } }
+function rigaSo(x, conData) {
+  var f = FILONI_SO[x.filone] || FILONI_SO.quotidiano;
+  return '<button class="so-riga fil-' + esc(x.filone) + '" data-az="apriSocial" data-id="' + esc(x.id) + '"><div class="t"><div class="ev-tit">' + esc(x.titolo) + '</div>' +
+    '<div class="ev-sotto">' + esc([f[1], x.formato, conData && (x.pubblicato ? 'uscito il ' + dataIt(x.pubblicato) : x.data && 'per il ' + dataIt(x.data)), x.chi].filter(Boolean).join(' · ')) + '</div></div>' +
+    '<span class="pill ' + (x.stato === 'pubblicato' ? 'ok' : x.stato === 'pronto' ? 'att' : 'neutra') + '">' + EMOJI_STATO_SO[x.stato] + ' ' + esc(x.stato) + '</span></button>';
+}
+function vistaSocial() {
+  var h = '<button class="btn-link" data-vai="progetti">‹ Progetti</button><div class="barra"><h1>Social</h1><button class="btn" data-az="nuovoSocial">+ Contenuto</button></div>' +
+    '<p class="tenue" style="margin-top:0">Obiettivi: 1 video tecnico al mese, 1 contenuto Pro alla settimana, il quotidiano quando capita. Si pubblica a mano su Instagram, TikTok e Facebook; chiunque può prendere un contenuto.</p>';
+  h += '<div class="tessere tre so-obiettivi">' + obiettiviSo().map(function (o) {
+    var f = FILONI_SO[o.fil], ok = o.fatti >= o.serve, manca = o.serve && o.fatti + o.inProgramma < o.serve;
+    return '<div class="tessera fil-' + o.fil + (manca ? ' manca' : '') + '"><div class="l">' + f[0] + ' ' + f[1] + '<br>' + o.quando + '</div>' +
+      '<div class="n">' + (o.serve ? o.fatti + '/' + o.serve + (ok ? ' ✓' : '') : o.fatti) + '</div>' +
+      '<div class="l">' + (manca ? '<b style="color:var(--rosso)">manca!</b>' : !o.serve ? 'pubblicati' : ok ? 'fatto' : 'in programma') + '</div></div>';
+  }).join('') + '</div>';
+  // dopo un concerto (fino a 4 giorni): proposta di un contenuto dal live, una volta per evento
+  var usati = {}; social().forEach(function (x) { if (x.eventoId) usati[x.eventoId] = true; });
+  var no = liveIgnorati();
+  ((DATI.eventi) || []).filter(function (e) {
+    return e.stato === 'confermato' && e.data < DATI.oggi && e.data >= piuGiorni(DATI.oggi, -4) && !usati[e.id] && no.indexOf(e.id) < 0;
+  }).forEach(function (e) {
+    h += '<div class="carta fil-quotidiano" style="border-left:4px solid var(--fil);margin-top:10px">📸 <b>' + esc(e.titolo) + '</b> (' + esc(dataIt(e.data)) + '): foto o video dal live e dal backstage?' +
+      '<div class="bottoni" style="margin-top:8px"><button class="btn-sec" data-az="ignoraLiveSo" data-id="' + esc(e.id) + '">No</button><button class="btn" data-az="ideaLiveSo" data-id="' + esc(e.id) + '">+ Contenuto</button></div></div>';
+  });
+  h += '<div class="chips" style="margin-top:12px">' + [['calendario', '📅 Calendario'], ['lavoro', '🛠️ In lavorazione'], ['pubblicati', '📲 Pubblicati']].map(function (x) {
+    return '<button class="chip' + (SO_TAB === x[0] ? ' attivo' : '') + '" data-az="soTab" data-v="' + x[0] + '">' + x[1] + '</button>';
+  }).join('') + '</div><div class="chips">' + [''].concat(DATI.liste.filoniSocial || []).map(function (f) {
+    return '<button class="chip' + (SO_FIL === f ? ' attivo' : '') + '" data-az="soFil" data-v="' + f + '">' + (f ? FILONI_SO[f][0] + ' ' + FILONI_SO[f][1] : 'tutti') + '</button>';
+  }).join('') + '</div>';
+  var l = social().filter(function (x) { return !SO_FIL || x.filone === SO_FIL; });
+  if (SO_TAB === 'pubblicati') {
+    l = l.filter(function (x) { return x.stato === 'pubblicato'; }).sort(function (a, b) { return a.pubblicato < b.pubblicato ? 1 : -1; });
+    return h + (l.length ? '<div class="carta">' + l.map(function (x) { return rigaSo(x, true); }).join('') + '</div>' : '<p class="vuoto">Ancora niente di pubblicato.</p>');
+  }
+  if (SO_TAB === 'lavoro') {
+    var aperti = l.filter(function (x) { return x.stato !== 'pubblicato'; });
+    if (!aperti.length) return h + '<p class="vuoto">Niente in lavorazione. Premi <b>+ Contenuto</b> per un\'idea nuova.</p>';
+    return h + (DATI.liste.statiSocial || []).filter(function (st) { return st !== 'pubblicato'; }).map(function (st) {
+      var q = aperti.filter(function (x) { return x.stato === st; }).sort(function (a, b) { return (a.data || '9') < (b.data || '9') ? -1 : 1; });
+      return q.length ? '<h2>' + EMOJI_STATO_SO[st] + ' ' + esc(st) + ' (' + q.length + ')</h2><div class="carta">' + q.map(function (x) { return rigaSo(x, true); }).join('') + '</div>' : '';
+    }).join('');
+  }
+  // calendario del mese: pallino pieno = pubblicato, vuoto = in programma
+  var mese = SO_MESE || DATI.oggi.slice(0, 7), pm = parti(mese + '-01'), giorni = new Date(pm.a, pm.m, 0).getDate(), primo = (new Date(pm.a, pm.m - 1, 1).getDay() + 6) % 7;
+  var delGiorno = {};
+  l.forEach(function (x) { var d = x.pubblicato || x.data; if (d && d.slice(0, 7) === mese) (delGiorno[d] = delGiorno[d] || []).push(x); });
+  var cel = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'].map(function (g) { return '<div class="gs">' + g + '</div>'; }).join('');
+  for (var i = 0; i < primo; i++) cel += '<div></div>';
+  for (var g = 1; g <= giorni; g++) {
+    var d = mese + '-' + ('0' + g).slice(-2);
+    cel += '<div class="g' + (d === DATI.oggi ? ' oggi' : '') + '">' + g + '<br>' + (delGiorno[d] || []).map(function (x) {
+      return '<i class="fil-' + esc(x.filone) + (x.pubblicato ? '' : ' cavo') + '"></i>';
+    }).join('') + '</div>';
+  }
+  var nel = Object.keys(delGiorno).sort().reduce(function (a, d) { return a.concat(delGiorno[d]); }, []);
+  var senza = l.filter(function (x) { return !x.pubblicato && !x.data; });
+  return h + '<div class="carta"><div class="barra" style="margin:0 0 8px"><button class="btn-link" data-az="soMese" data-v="-1">‹ prima</button><b>' +
+    esc(MESI_LUNGHI[pm.m - 1] + ' ' + pm.a) + '</b><button class="btn-link" data-az="soMese" data-v="1">dopo ›</button></div><div class="so-mese">' + cel + '</div>' +
+    '<p class="tenue" style="margin:8px 0 0;font-size:12px">🟢 quotidiano · 🔵 pro · 🔴 tecnico. Pallino pieno = pubblicato, vuoto = in programma.</p></div>' +
+    (nel.length ? '<h2>In questo mese</h2><div class="carta">' + nel.map(function (x) { return rigaSo(x, true); }).join('') + '</div>' : '') +
+    (senza.length ? '<h2>Idee senza data (' + senza.length + ')</h2><div class="carta">' + senza.map(function (x) { return rigaSo(x, false); }).join('') + '</div>' : '');
+}
+function apriFormSocial(x) {
+  var c = x || { id: '', titolo: '', filone: SO_FIL || 'pro', formato: 'reel', piattaforme: (DATI.liste.piattaformeSocial || []).join(', '), stato: 'idea', chi: '', data: '', pubblicato: '', materiale: '', link: '', testo: '', note: '', eventoId: '' };
+  var opz = function (lista, val, testo) { return lista.map(function (v) { return '<option value="' + esc(v) + '"' + (v === val ? ' selected' : '') + '>' + esc(testo ? testo(v) : (v || '—')) + '</option>'; }).join(''); };
+  var pf = String(c.piattaforme || '').split(', ');
+  apriModale('<h2>' + (c.id ? 'Contenuto' : 'Nuovo contenuto') + '</h2>' +
+    '<label for="so-titolo">Di cosa si tratta</label><input id="so-titolo" value="' + esc(c.titolo) + '" placeholder="es. Reel del soundcheck">' +
+    '<div class="campi" style="grid-template-columns:1fr 1fr">' +
+    '<div><label for="so-filone">Filone</label><select id="so-filone">' + opz(DATI.liste.filoniSocial, c.filone, function (f) { return FILONI_SO[f][0] + ' ' + FILONI_SO[f][1]; }) + '</select></div>' +
+    '<div><label for="so-formato">Formato</label><select id="so-formato">' + opz([''].concat(DATI.liste.formatiSocial), c.formato) + '</select></div></div>' +
+    '<label>Dove</label><div class="so-pf">' + (DATI.liste.piattaformeSocial || []).map(function (p, i) {
+      return '<label><input type="checkbox" id="so-pf' + i + '"' + (pf.indexOf(p) >= 0 ? ' checked' : '') + '> ' + esc(p) + '</label>';
+    }).join('') + '</div>' +
+    '<div class="campi" style="grid-template-columns:1fr 1fr">' +
+    '<div><label for="so-stato">A che punto è</label><select id="so-stato">' + opz(DATI.liste.statiSocial, c.stato, function (st) { return EMOJI_STATO_SO[st] + ' ' + st; }) + '</select></div>' +
+    '<div><label for="so-chi">Chi lo segue</label><select id="so-chi">' + opz([''].concat(DATI.liste.membri), c.chi, function (m) { return m || 'chiunque'; }) + '</select></div></div>' +
+    '<div class="campi" style="grid-template-columns:1fr 1fr">' +
+    '<div><label for="so-data">Da pubblicare il</label><input id="so-data" type="date" value="' + esc(c.data) + '"></div>' +
+    '<div><label for="so-pubblicato">Pubblicato il</label><input id="so-pubblicato" type="date" value="' + esc(c.pubblicato) + '"></div></div>' +
+    '<label for="so-materiale">Materiale (link a Drive)</label><input id="so-materiale" inputmode="url" value="' + esc(c.materiale) + '" placeholder="https://drive.google.com/…">' +
+    (c.materiale ? '<a class="btn-link" href="' + esc(c.materiale) + '" target="_blank" rel="noopener">Apri il materiale ›</a>' : '') +
+    '<label for="so-testo">Testo del post</label><textarea id="so-testo" rows="4">' + esc(c.testo) + '</textarea>' +
+    '<button class="btn-link" data-az="copiaTestoSo">📋 Copia il testo</button>' +
+    '<label for="so-link">Link al post pubblicato</label><input id="so-link" inputmode="url" value="' + esc(c.link) + '" placeholder="https://www.instagram.com/…">' +
+    '<label for="so-note">Note</label><textarea id="so-note" rows="2">' + esc(c.note) + '</textarea>' +
+    '<div class="bottoni"><button class="btn-sec" data-az="annulla">Annulla</button>' + (c.id ? '<button class="btn-pericolo" data-az="eliminaSocial" data-id="' + esc(c.id) + '">Elimina</button>' : '') +
+    '<button class="btn" data-az="salvaSocial" data-id="' + esc(c.id) + '" data-ev="' + esc(c.eventoId) + '">Salva</button></div>', 'social');
+}
+function salvaSocialOttimista(x) {
+  var tmp = x.id ? '' : idTemporaneo();
+  if (x.stato === 'pubblicato' && !x.pubblicato) x.pubblicato = DATI.oggi;
+  if (x.stato !== 'pubblicato') x.pubblicato = '';
+  scrivi('salvaSocial', { contenuto: x }, function () { disegna(); }, function () {
+    var l = DATI.social = DATI.social || [], v = l.filter(function (y) { return y.id === (x.id || tmp); })[0];
+    if (v) Object.assign(v, x, { id: v.id });
+    else l.push(Object.assign({}, x, { id: tmp, creatoDa: DATI.utente }));
+  });
 }
 
 function apriFormProgetto(p) {
@@ -3917,6 +4063,47 @@ var COMANDI = {
   },
   vaiPagamenti: function () { NUM_TAB = 'pagamenti'; vai('riepilogo'); },
   nuovoPagamento: function () { apriFormPagamento(null); },
+  soTab: function (d) { SO_TAB = d.v; disegna(); },
+  soFil: function (d) { SO_FIL = d.v; disegna(); },
+  soMese: function (d) {
+    var p = parti((SO_MESE || DATI.oggi.slice(0, 7)) + '-01'), x = new Date(p.a, p.m - 1 + Number(d.v), 1);
+    SO_MESE = x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2); disegna();
+  },
+  nuovoSocial: function () { apriFormSocial(null); },
+  apriSocial: function (d) { var x = contenutoSo(d.id); if (x) apriFormSocial(x); },
+  salvaSocial: function (d) {
+    var x = { id: d.id || '', eventoId: d.ev || '' };
+    ['titolo', 'filone', 'formato', 'stato', 'chi', 'data', 'pubblicato', 'materiale', 'testo', 'link', 'note'].forEach(function (k) { x[k] = String($('so-' + k).value || '').trim(); });
+    x.piattaforme = (DATI.liste.piattaformeSocial || []).filter(function (p, i) { return $('so-pf' + i).checked; }).join(', ');
+    if (!x.titolo) return avviso('Scrivi di cosa si tratta.', true);
+    ['materiale', 'link'].forEach(function (k) { if (x[k] && !/^https?:\/\//i.test(x[k])) x[k] = 'https://' + x[k]; });
+    if (x.pubblicato && x.stato !== 'pubblicato') x.stato = 'pubblicato';
+    chiudiModale();
+    salvaSocialOttimista(x);
+  },
+  eliminaSocial: function (d) {
+    chiedi('Eliminare questo contenuto?', 'Elimina', function () {
+      scrivi('eliminaSocial', { id: d.id }, function () { disegna(); }, function () { DATI.social = social().filter(function (x) { return x.id !== d.id; }); });
+    });
+  },
+  copiaTestoSo: function () {
+    var t = $('so-testo'), v = t.value;
+    if (!v) return avviso('Il testo è vuoto.', true);
+    var fatto = function () { avviso('Testo copiato: incollalo nel post.'); };
+    var vecchio = function () { t.select(); try { document.execCommand('copy'); fatto(); } catch (e) { avviso('Non riesco a copiare: selezionalo a mano.', true); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(fatto, vecchio); else vecchio();
+  },
+  ideaLiveSo: function (d) {
+    var e = ((DATI.eventi) || []).filter(function (y) { return y.id === d.id; })[0];
+    if (!e) return;
+    salvaSocialOttimista({ id: '', titolo: 'Live e backstage: ' + e.titolo, filone: 'quotidiano', formato: 'reel', piattaforme: (DATI.liste.piattaformeSocial || []).join(', '),
+      stato: 'da montare', chi: DATI.utente, data: DATI.oggi, pubblicato: '', materiale: '', link: '', testo: '', note: '', eventoId: e.id });
+  },
+  ignoraLiveSo: function (d) {
+    var l = liveIgnorati().concat([d.id]).slice(-30);
+    try { localStorage.setItem('soLiveNo', JSON.stringify(l)); } catch (e) {}
+    disegna();
+  },
   apriPagamento: function (d) { var p = pagamenti().filter(function (y) { return y.id === d.id; })[0]; if (p) apriFormPagamento(p); },
   salvaPagamento: function (d) {
     var p = { id: d.id || '' };
