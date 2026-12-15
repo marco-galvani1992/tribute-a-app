@@ -426,7 +426,7 @@
   .so-pf { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 8px; }
   .so-pf label { display: flex; gap: 6px; align-items: center; margin: 0; font-weight: 400; }
 </style>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-1CmZCIAC0OUT4gaK/eNCEjjwY3yMBBB8AjQRySfEyUU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-HntjfYrV8bKLOH/F4c5Yspt37QPEz6kQGz/pwWRTqyw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3308,7 +3308,7 @@ function vistaTasca() {
     '<div style="position:relative;max-width:620px"><svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Date confermate per stagione, mese per mese">' + g + '</svg>' + tocchi + '</div>' +
     '<p class="tenue" style="margin:6px 0 0;font-size:13px">' + dettaglio + '</p></div>';
   // quanto è affidabile: date senza giorno di conferma
-  h += '<h2>Quanto è preciso</h2><div class="carta"><p style="margin-top:0">Il giorno in cui abbiamo preso una data viene dal calendario, dai preventivi accettati o da chi l\'ha scritto a mano. ' +
+  h += '<h2>Quanto è preciso</h2><div class="carta"><p style="margin-top:0">Il giorno in cui abbiamo preso una data viene dal calendario, dalla posta della band, dai preventivi accettati o da chi l\'ha scritto a mano. ' +
     'Dove non si sapeva è <b>stimato</b> (in base al tipo di evento): serve per farsi un\'idea, non è preciso. Se ve lo ricordate, correggetelo da ✏️ Modifica → <b>Data presa il</b>.</p>' +
     st.map(function (s) {
       var lista = s.ignoti.concat(s.stimate).sort(function (a, b) { return a.data < b.data ? -1 : 1; });
