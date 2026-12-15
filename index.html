@@ -406,7 +406,7 @@
   .riga-pf .celle { display: flex; gap: 4px; flex: 0 0 auto; }
   .riga-pf .chip { padding: 6px 9px; min-height: 40px; font-size: 13px; }
 </style>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-tO1PJBhSPPIjCI1jereUS+ozJom+pEvJuahogJXZc1Y='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-u+JsJEwWTc89Cleh6ZihFIJeIeNwNAA/PwB+RcANWrQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -426,8 +426,9 @@
 
 <script>
 // ─── Versione e changelog: VERSIONE deve essere uguale alla prima voce (lo controlla il test)
-var VERSIONE = '0.63';
+var VERSIONE = '0.64';
 var CHANGELOG = [
+  { v: '0.64', data: '2026-12-15', testo: 'Prezzi IVA esclusa nei preventivi. Matrimoni: acconto in fattura di 300 € + IVA, il resto in busta il giorno dell\'evento. Sagre, feste private e aziende: tutto + IVA 22%, acconto 30% + IVA. Locali: come prima. Anche i conti in Numeri seguono queste regole per i preventivi salvati da adesso.' },
   { v: '0.63', data: '2026-12-10', testo: 'Nuovo show aggiornato con la lavagna del 1/12: lo show in cinque parti con l\'intro scritta, quattro blocchi con i brani già assegnati (quelli con 💡 sono proposte da valutare), 18 brani italiani da sistemare e le nuove cose da decidere.' },
   { v: '0.62', data: '2026-11-27', testo: 'Nuova sezione per il nuovo show (Progetti → il suo nome): Show (concept, filo della serata, formazione, proposte), Scaletta a blocchi con il repertorio, energia e durata, Conti con i numeri che si cambiano e i risultati che si ricalcolano subito, Ricerca e Da decidere. Tutto modificabile da tutti e tre.' },
   { v: '0.61', data: '2026-11-25', testo: 'Domande fra noi: se qualcuno deve confermare una cosa (per esempio un anticipo ricevuto), entrando trova la domanda e risponde con un tocco. Resta in cima a Eventi finché non risponde.' },
@@ -703,7 +704,7 @@ function passato(e) { return e.data < DATI.oggi; }
 function incassato(e) {
   if (e.stato === 'annullato') return 0;
   if (e.saldoRicevuto === 'Sì') return num(e.totale);
-  if (e.anticipoRicevuto === 'Sì') return Math.min(num(e.totale) || Infinity, e.pagamento === 'fattura' ? Math.round(num(e.anticipo) * RESTA_FATTURA * 100) / 100 : num(e.anticipo));
+  if (e.anticipoRicevuto === 'Sì') return Math.min(num(e.totale) || Infinity, e.pagamento === 'fattura' || (e.pagamento === 'misto' && e.tipo === 'Matrimonio') ? Math.round(num(e.anticipo) * RESTA_FATTURA * 100) / 100 : num(e.anticipo));
   return 0;
 }
 function residuo(e) { return e.stato === 'annullato' ? 0 : Math.max(0, num(e.totale) - incassato(e)); }
@@ -2651,7 +2652,32 @@ function campiSchedaPrev(gruppo, tipo) {
 function totaliPrev() {
   var sub = PREV.righe.reduce(function (t, r) { return t + num(r.prezzo) * num(r.qta); }, 0);
   var tot = Math.max(0, Math.round((sub - num(PREV.sconto)) * 100) / 100);
-  return { sub: sub, tot: tot, acconto: Math.round(tot * 0.3) };
+  return Object.assign({ sub: sub }, fisco((PREV.evento || {}).tipo, tot));
+}
+// IVA (15/12/2026): prezzi IVA esclusa. Uguale a fisco_() nel server.
+var IVA = 0.22, ACCONTO_MATRIMONIO = 300, TIPI_CON_IVA = ['Sagra', 'Privato', 'Altro'];
+function fisco(tipo, tot) {
+  var c = function (n) { return Math.round((n + 1e-9) * 100) / 100; };
+  if (tipo === 'Matrimonio') {
+    var a = Math.min(ACCONTO_MATRIMONIO, tot), ia = c(a * IVA);
+    return { regola: 'matrimonio', tot: tot, acconto: a, ivaAcconto: ia, accontoIvato: c(a + ia), saldo: Math.max(0, c(tot - a - ia)) };
+  }
+  var acc = Math.round(tot * 0.3);
+  if (TIPI_CON_IVA.indexOf(tipo) >= 0) {
+    var iva = c(tot * IVA), ia2 = c(acc * IVA);
+    return { regola: 'azienda', tot: tot, iva: iva, totIvato: c(tot + iva), acconto: acc, ivaAcconto: ia2, accontoIvato: c(acc + ia2), saldoIvato: c(tot + iva - acc - ia2) };
+  }
+  return { regola: 'locale', tot: tot, acconto: acc };
+}
+/** Le righe sotto il totale: acconto e saldo secondo la regola dell'IVA. */
+function fiscoHtml(t) {
+  var r = function (a, b, cl) { return '<div class="riga' + (cl ? ' ' + cl : '') + '"><span>' + a + '</span><span style="white-space:nowrap">' + b + '</span></div>'; };
+  var det = function (a, b) { return '<div class="piccolo tenue" style="margin:-4px 0 6px">' + euro(a) + ' + IVA ' + euro(b) + '</div>'; };
+  if (t.regola === 'matrimonio') return r('Acconto in fattura', euro(t.accontoIvato), 'tenue') + det(t.acconto, t.ivaAcconto) +
+    r('Saldo in busta all\'evento', euro(t.saldo), 'tenue');
+  if (t.regola === 'azienda') return r('IVA 22%', euro(t.iva), 'tenue') + r('<b>Totale IVA inclusa</b>', '<b>' + euro(t.totIvato) + '</b>') +
+    r('Acconto 30% + IVA', euro(t.accontoIvato), 'tenue') + det(t.acconto, t.ivaAcconto);
+  return r('Acconto 30% per bloccare la data', euro(t.acconto), 'tenue');
 }
 
 // Preventivo di matrimonio, sezione "Persone": diventano contatti dell'evento al salvataggio (personeMatrimonio_ nel server)
@@ -2839,8 +2865,8 @@ function totaliHtml() {
   return '<div id="t-voci" class="voci-recap">' + vociRecapHtml() + '</div>' +
     '<div class="riga"><span>Subtotale</span><span id="t-sub">' + euro(t.sub) + '</span></div>' +
     '<div class="riga"><label for="p-sconto" style="margin:0">Sconto €</label><input id="p-sconto" inputmode="decimal" value="' + esc(PREV.sconto) + '"></div>' +
-    '<div class="riga"><b>Totale</b><span class="grande" id="t-tot">' + euro(t.tot) + '</span></div>' +
-    '<div class="riga tenue"><span>Acconto 30% per bloccare la data</span><span id="t-acc">' + euro(t.acconto) + '</span></div>';
+    '<div class="riga"><b>Totale' + (t.regola === 'locale' ? '' : ' <span class="tenue">IVA esclusa</span>') + '</b><span class="grande" id="t-tot">' + euro(t.tot) + '</span></div>' +
+    '<div id="t-fisco">' + fiscoHtml(t) + '</div>';
 }
 
 function vistaPreventivo() {
@@ -4110,7 +4136,7 @@ var COMANDI = {
       var t = { sub: righe.reduce(function (n, r) { return n + num(r.prezzo) * num(r.qta); }, 0) };
       t.tot = Math.max(0, Math.round((t.sub - num(P.sconto)) * 100) / 100);
       var riga = { id: idP, eventoId: idE, stato: P.stato, listino: P.listino, righe: JSON.stringify(righe), sconto: String(P.sconto), totale: String(t.tot),
-        acconto: String(Math.round(t.tot * 0.3)), validita: P.validita, noteCliente: P.noteCliente, scheda: JSON.stringify(scheda) };
+        acconto: String(fisco((P.evento || {}).tipo, t.tot).acconto), validita: P.validita, noteCliente: P.noteCliente, scheda: JSON.stringify(scheda) };
       if (nuovo) { riga.numero = '…'; riga.pdfId = ''; riga.pdfProgrammaId = ''; }
       P.inInvio = true;
       scrivi('salvaPreventivo', Object.assign({ preventivo: { id: P.id, eventoId: P.eventoId || '', stato: P.stato, listino: P.listino, righe: righe,
@@ -4416,7 +4442,7 @@ document.addEventListener('input', function (e) {
     // aggiorna solo l'elenco e i numeri, non i campi (così il cursore resta dov'è)
     var t = totaliPrev();
     $('t-voci').innerHTML = vociRecapHtml();
-    $('t-sub').textContent = euro(t.sub); $('t-tot').textContent = euro(t.tot); $('t-acc').textContent = euro(t.acconto);
+    $('t-sub').textContent = euro(t.sub); $('t-tot').textContent = euro(t.tot); $('t-fisco').innerHTML = fiscoHtml(t);
   }
   if (e.target && e.target.id === 'f-referente' && TEL_AUTO && $('f-telefono') && $('f-telefono').value === TEL_AUTO.tel &&
       normTxt(e.target.value) !== normTxt(TEL_AUTO.nome)) {
