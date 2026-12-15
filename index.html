@@ -426,7 +426,7 @@
   .so-pf { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 8px; }
   .so-pf label { display: flex; gap: 6px; align-items: center; margin: 0; font-weight: 400; }
 </style>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-LoBif2XJ4qwjrExbG6Hz0k6SVrmRX8kMrAUPwxQnu5E='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-1CmZCIAC0OUT4gaK/eNCEjjwY3yMBBB8AjQRySfEyUU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3258,7 +3258,8 @@ function datiTasca() {
       }
       punti.push(Object.assign({ i: i }, finoA(g)));
     }
-    return { anno: a, tutti: ev, noti: noti, ignoti: ev.filter(function (e) { return noti.indexOf(e) < 0; }), punti: punti, finoA: finoA };
+    return { anno: a, tutti: ev, noti: noti, ignoti: ev.filter(function (e) { return noti.indexOf(e) < 0; }), punti: punti, finoA: finoA,
+      stimate: noti.filter(function (e) { return e.confermatoFonte === 'stima'; }) };
   });
 }
 function vistaTasca() {
@@ -3307,12 +3308,15 @@ function vistaTasca() {
     '<div style="position:relative;max-width:620px"><svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Date confermate per stagione, mese per mese">' + g + '</svg>' + tocchi + '</div>' +
     '<p class="tenue" style="margin:6px 0 0;font-size:13px">' + dettaglio + '</p></div>';
   // quanto è affidabile: date senza giorno di conferma
-  h += '<h2>Quanto è preciso</h2><div class="carta"><p style="margin-top:0">Nel grafico ci sono solo le date di cui sappiamo quando sono state prese ' +
-    '(dal calendario, dai preventivi accettati o scritte a mano). Le altre si completano da ✏️ Modifica → <b>Data presa il</b>.</p>' +
+  h += '<h2>Quanto è preciso</h2><div class="carta"><p style="margin-top:0">Il giorno in cui abbiamo preso una data viene dal calendario, dai preventivi accettati o da chi l\'ha scritto a mano. ' +
+    'Dove non si sapeva è <b>stimato</b> (in base al tipo di evento): serve per farsi un\'idea, non è preciso. Se ve lo ricordate, correggetelo da ✏️ Modifica → <b>Data presa il</b>.</p>' +
     st.map(function (s) {
-      return '<details><summary><b>' + s.anno + '</b>: ' + s.noti.length + ' su ' + s.tutti.length + ' date con il giorno' + (s.ignoti.length ? ' · ' + s.ignoti.length + ' da completare' : ' ✓') + '</summary>' +
-        s.ignoti.sort(function (a, b) { return a.data < b.data ? -1 : 1; }).map(function (e) {
-          return '<button class="btn-link" style="display:block" data-az="apri" data-id="' + esc(e.id) + '">' + esc(dataIt(e.data) + ' · ' + e.titolo) + ' ›</button>';
+      var lista = s.ignoti.concat(s.stimate).sort(function (a, b) { return a.data < b.data ? -1 : 1; });
+      return '<details><summary><b>' + s.anno + '</b>: ' + (s.noti.length - s.stimate.length) + ' su ' + s.tutti.length + ' col giorno vero' +
+        (s.stimate.length ? ' · ' + s.stimate.length + ' stimate' : '') + (s.ignoti.length ? ' · ' + s.ignoti.length + ' senza giorno' : '') + '</summary>' +
+        lista.map(function (e) {
+          return '<button class="btn-link" style="display:block" data-az="apri" data-id="' + esc(e.id) + '">' + esc(dataIt(e.data) + ' · ' + e.titolo) +
+            (e.confermatoIl ? ' — stimata ' + esc(dataIt(e.confermatoIl)) : ' — senza giorno') + ' ›</button>';
         }).join('') + '</details>';
     }).join('') + '</div>';
   return h;
