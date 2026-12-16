@@ -426,7 +426,7 @@
   .so-pf { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 8px; }
   .so-pf label { display: flex; gap: 6px; align-items: center; margin: 0; font-weight: 400; }
 </style>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-x7ujiDli0fJ6LKjYeDTbbgfbl6dCgy5WOGzxo4xz8SI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-WjLlmmmdfKCj/YC9EGsIpu/gK0XBjsZeiPHFjSiJby4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -446,8 +446,9 @@
 
 <script>
 // ─── Versione e changelog: VERSIONE deve essere uguale alla prima voce (lo controlla il test)
-var VERSIONE = '0.68';
+var VERSIONE = '0.69';
 var CHANGELOG = [
+  { v: '0.69', data: '2026-12-16', testo: 'In Altro (tocca il tuo nome in alto) c\'è la scheda tecnica aggiornata della band in PDF, da aprire o girare al service.' },
   { v: '0.68', data: '2026-12-16', testo: 'Nuovo show (Progetti → il suo nome): la Scaletta ha tutti i blocchi in ordine, dalla sveglia al finale, con i loro brani e chi canta. Aggiornati anche il concept e il filo della serata. I brani rimasti fuori sono nel repertorio in fondo.' },
   { v: '0.67', data: '2026-12-16', testo: 'Nuovo show (Progetti → il suo nome): in Scaletta ci sono i cinque blocchi decisi con i loro brani, subito dopo la sveglia; in Ricerca i partner da contattare. I blocchi di prima restano sotto, con i brani non ancora assegnati.' },
   { v: '0.66', data: '2026-12-16', testo: 'Numeri → Date in tasca: quante date (e quanti euro) avevamo già confermato per ogni stagione, mese per mese, per capire se rispetto all\'anno prima stiamo andando meglio. Nuova casella "Data presa il" negli eventi: da adesso si scrive da sola quando una data viene confermata; per il passato è ricostruita dal calendario e dai preventivi.' },
@@ -3448,6 +3449,7 @@ function vistaConfronto() {
 function vistaAltro() {
   return '<h1>Altro</h1>' +
     '<div class="carta"><div class="riga"><b>Ciao ' + esc(DATI.utente) + '</b><button class="btn-sec" data-az="chiediEsci">Esci</button></div></div>' +
+    (DATI.urlScheda ? '<h2>Scheda tecnica</h2><div class="carta"><a class="btn-sec" style="width:100%" target="_blank" rel="noopener" href="' + esc(DATI.urlScheda) + '">📄 Apri la scheda tecnica</a></div>' : '') +
     '<h2>Date dal foglio</h2><div class="carta"><p style="margin-top:0">Importa le schede 2025, 2026, 2027… del foglio "Date Tribute A". ' +
     'Aggiunge solo gli eventi che non ci sono già: si può rilanciare senza fare doppioni.</p>' +
     '<p class="tenue">' + (DATI.importato ? 'Ultimo import: ' + esc(DATI.importato) : 'Non ancora importato.') + '</p>' +
