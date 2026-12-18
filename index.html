@@ -426,7 +426,7 @@
   .so-pf { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 8px; }
   .so-pf label { display: flex; gap: 6px; align-items: center; margin: 0; font-weight: 400; }
 </style>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-WjLlmmmdfKCj/YC9EGsIpu/gK0XBjsZeiPHFjSiJby4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-yJV4ZyMDzXeV3eBSxYy1Y726IgordbSk5WT7L0AwR7c='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -446,8 +446,9 @@
 
 <script>
 // ─── Versione e changelog: VERSIONE deve essere uguale alla prima voce (lo controlla il test)
-var VERSIONE = '0.69';
+var VERSIONE = '0.70';
 var CHANGELOG = [
+  { v: '0.70', data: '2026-12-18', testo: 'App più veloce: dal telefono, dopo il Face ID le date compaiono subito (copia cifrata sul telefono, si apre solo col tuo Face ID) e si aggiornano da sole un attimo dopo. Serve iOS 18 o più recente; la prima volta dopo l\'aggiornamento entra come prima. In più il server tiene i dati sempre pronti: niente più aperture da 10 secondi la mattina.' },
   { v: '0.69', data: '2026-12-16', testo: 'In Altro (tocca il tuo nome in alto) c\'è la scheda tecnica aggiornata della band in PDF, da aprire o girare al service.' },
   { v: '0.68', data: '2026-12-16', testo: 'Nuovo show (Progetti → il suo nome): la Scaletta ha tutti i blocchi in ordine, dalla sveglia al finale, con i loro brani e chi canta. Aggiornati anche il concept e il filo della serata. I brani rimasti fuori sono nel repertorio in fondo.' },
   { v: '0.67', data: '2026-12-16', testo: 'Nuovo show (Progetti → il suo nome): in Scaletta ci sono i cinque blocchi decisi con i loro brani, subito dopo la sveglia; in Ricerca i partner da contattare. I blocchi di prima restano sotto, con i brani non ancora assegnati.' },
@@ -533,6 +534,11 @@ if (FUORI) {
     ['getDati', 'accedi', 'azione', 'cercaLuogo', 'similiCalendario', 'disponibilita', 'sfidaPasskey', 'accediPasskey'].forEach(function (fn) {
       r[fn] = function () {
         var args = Array.prototype.slice.call(arguments);
+        // copia cifrata già sullo schermo ma accesso ancora in corso: le chiamate con la sessione aspettano il token
+        if (ENTRANDO && fn !== 'accediPasskey' && fn !== 'sfidaPasskey' && fn !== 'accedi' && args[0] === '') {
+          IN_ATTESA.push(function (tok) { if (tok) { args[0] = tok; r[fn].apply(null, args); } else if (ko) ko(new Error('Accesso non riuscito.')); });
+          return;
+        }
         // Google ogni tanto risponde con una sua pagina d'errore: le letture si ritentano da sole, i salvataggi
         // no (potrebbero essere già andati a buon fine: meglio che la persona controlli e riprovi).
         var tentativi = fn === 'azione' ? 1 : 3;
@@ -3614,10 +3620,53 @@ function suErrore(err) {
 function salvaCopia(d) {
   try {
     var st = FUORI ? sessionStorage : localStorage;
-    if (!d) { st.removeItem('copiaDati'); return; }
+    if (!d) { st.removeItem('copiaDati'); if (FUORI) togliCifrata(); return; }
     var c = Object.assign({}, d); delete c.logo; delete c.avviso; delete c.ultimoId;
+    if (FUORI) salvaCifrata(c);
     st.setItem('copiaDati', JSON.stringify({ v: VERSIONE, tok: SESS.split('|')[0], d: c }));
   } catch (e) { /* spazio finito o storage bloccato: pazienza, si aspetta il server */ }
+}
+/**
+ * v0.70 Copia cifrata (solo sul sito col Face ID): il Face ID, oltre a farci entrare, dà al telefono un codice (estensione PRF
+ * delle passkey, iOS 18+) da cui nasce una chiave AES. La chiave sta solo in memoria; in localStorage resta la copia dei dati
+ * cifrata, illeggibile senza il Face ID. All'apertura successiva: Face ID → copia decifrata e mostrata subito → dati veri dopo.
+ * Telefoni senza PRF: tutto come prima.
+ */
+var SALE_PRF = 'tribute-a/copia-cifrata/v1';
+var CHIAVE_COPIA = null, CRED_COPIA = '';
+var ENTRANDO = false, IN_ATTESA = [];
+function cifraturaOk() { return FUORI && typeof crypto !== 'undefined' && !!crypto.subtle && typeof TextEncoder !== 'undefined'; }
+function prfDi(a) {
+  try { var x = a.getClientExtensionResults && a.getClientExtensionResults(); return (x && x.prf && x.prf.results && x.prf.results.first) || null; } catch (e) { return null; }
+}
+function chiaveDaPrf(prf) {
+  return crypto.subtle.importKey('raw', prf, 'HKDF', false, ['deriveKey']).then(function (k) {
+    return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: new TextEncoder().encode('copia dati') },
+      k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  });
+}
+function salvaCifrata(c) {
+  if (!CHIAVE_COPIA || !cifraturaOk()) return;
+  var chiave = CHIAVE_COPIA, cred = CRED_COPIA, iv = crypto.getRandomValues(new Uint8Array(12));
+  crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, chiave, new TextEncoder().encode(JSON.stringify(c))).then(function (ct) {
+    if (chiave !== CHIAVE_COPIA) return; // nel frattempo si è usciti
+    try { localStorage.setItem('copiaCifrata', JSON.stringify({ v: VERSIONE, cred: cred, iv: b64u(iv), d: b64u(ct) })); } catch (e) { /* spazio finito: pazienza */ }
+  }).catch(function () { /* pazienza: si aspetta il server */ });
+}
+function apriCifrata(cred, chiave, nome) {
+  var x;
+  try { x = JSON.parse(localStorage.getItem('copiaCifrata') || 'null'); } catch (e) { x = null; }
+  if (!x || x.v !== VERSIONE || x.cred !== cred) return Promise.resolve(null);
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: deb64u(x.iv) }, chiave, deb64u(x.d)).then(function (b) {
+    var d = JSON.parse(new TextDecoder().decode(b));
+    return d && !d.login && d.utente === nome ? d : null;
+  }).catch(function () { return null; });
+}
+function togliCifrata() { CHIAVE_COPIA = null; CRED_COPIA = ''; try { localStorage.removeItem('copiaCifrata'); } catch (e) { /* niente */ } }
+function finisciEntrata(tok) {
+  ENTRANDO = false;
+  var q = IN_ATTESA; IN_ATTESA = [];
+  q.forEach(function (f) { f(tok); });
 }
 function copiaDati() {
   try {
@@ -3711,14 +3760,43 @@ var COMANDI = {
   faceId: function () {
     if (!sfidaPronta()) { SFIDA_KO = 0; caricaSfida(LOGIN_NOME, true); return disegna(); }
     var sf = SFIDA; SFIDA = null;
-    navigator.credentials.get({ publicKey: { challenge: deb64u(sf.challenge), rpId: sf.rpId, userVerification: 'required', timeout: 60000,
-      allowCredentials: sf.ids.map(function (id) { return { type: 'public-key', id: deb64u(id) }; }) } })
+    var opz = { challenge: deb64u(sf.challenge), rpId: sf.rpId, userVerification: 'required', timeout: 60000,
+      allowCredentials: sf.ids.map(function (id) { return { type: 'public-key', id: deb64u(id) }; }) };
+    if (cifraturaOk()) opz.extensions = { prf: { eval: { first: new TextEncoder().encode(SALE_PRF) } } };
+    navigator.credentials.get({ publicKey: opz })
       .then(function (a) {
         avviso('Entro…', false, 0);
+        var nome = LOGIN_NOME, arrivato = false, mostrata = false, prf = cifraturaOk() ? prfDi(a) : null;
+        ENTRANDO = true;
         google.script.run.withSuccessHandler(function (r) {
-          SESS = r.token; ricorda('tok', SESS); riceviDati(r.dati); avviso(''); vai('eventi'); forseListaDaCompletare();
-        }).withFailureHandler(function (e) { suErrore(e); caricaSfida(LOGIN_NOME); }).accediPasskey({ id: a.id, authenticatorData: b64u(a.response.authenticatorData),
+          arrivato = true;
+          SESS = r.token; ricorda('tok', SESS);
+          var attesa = CODA.filter(function (y) { return y.ottimista; });
+          riceviDati(r.dati); avviso('');
+          attesa.forEach(function (y) { y.ottimista(); }); // tocchi fatti sulla copia: restano visibili
+          finisciEntrata(SESS);
+          if (mostrata) ridisegnaSePuo(); else vai('eventi');
+          forseListaDaCompletare();
+        }).withFailureHandler(function (e) {
+          arrivato = true;
+          finisciEntrata('');
+          var tieni = null;
+          try { tieni = localStorage.getItem('copiaCifrata'); } catch (x) { /* niente */ }
+          if (mostrata) { esci(); avviso(messaggio(e), true, 9000); } else suErrore(e);
+          // errore di rete: la copia cifrata resta per la prossima volta; Face ID tolto: via anche la copia
+          if (tieni && !/non è registrato/.test(messaggio(e))) { try { localStorage.setItem('copiaCifrata', tieni); } catch (x) { /* niente */ } } else togliCifrata();
+          caricaSfida(LOGIN_NOME);
+        }).accediPasskey({ id: a.id, authenticatorData: b64u(a.response.authenticatorData),
           clientDataJSON: b64u(a.response.clientDataJSON), signature: b64u(a.response.signature) });
+        if (!prf) return;
+        chiaveDaPrf(prf).then(function (k) {
+          CHIAVE_COPIA = k; CRED_COPIA = a.id;
+          if (arrivato) { if (DATI && !DATI.login) salvaCifrata(Object.assign({}, DATI, { logo: undefined })); return null; }
+          return apriCifrata(a.id, k, nome);
+        }).then(function (copia) {
+          if (!copia || arrivato || !DATI || !DATI.login) return;
+          mostrata = true; DATI = copia; V = 'eventi'; disegna(); avviso('☁️ Aggiorno…', false, 0);
+        }).catch(function () { /* niente copia: si aspetta il server */ });
       })
       .catch(function (e) {
         caricaSfida(LOGIN_NOME);
@@ -3742,7 +3820,8 @@ var COMANDI = {
     if (!reg) return avviso('Riprova da "Attiva Face ID"', true);
     navigator.credentials.create({ publicKey: { challenge: deb64u(reg.challenge), rp: { name: 'Tribute-A', id: reg.rpId },
       user: { id: deb64u(reg.utente), name: 'Tribute-A · ' + reg.nome, displayName: 'Tribute-A · ' + reg.nome }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
-      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' }, timeout: 60000, attestation: 'none' } })
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' }, timeout: 60000, attestation: 'none',
+      extensions: cifraturaOk() ? { prf: {} } : undefined } })
       .then(function (c) {
         var r = c.response, spki = r.getPublicKey ? r.getPublicKey() : null;
         if (!spki) return avviso('⚠ Questo telefono è troppo vecchio per il Face ID nel browser: aggiorna iOS.', true, 8000);
