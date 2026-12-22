@@ -426,7 +426,7 @@
   .so-pf { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 8px; }
   .so-pf label { display: flex; gap: 6px; align-items: center; margin: 0; font-weight: 400; }
 </style>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-yJV4ZyMDzXeV3eBSxYy1Y726IgordbSk5WT7L0AwR7c='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-6xFWhzAMxP8UDzctmuXjv3n/Xdu8jVz4hOG16pQSdIQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://tribute-a.tribute-a-server.workers.dev; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -446,8 +446,9 @@
 
 <script>
 // ─── Versione e changelog: VERSIONE deve essere uguale alla prima voce (lo controlla il test)
-var VERSIONE = '0.70';
+var VERSIONE = '0.71';
 var CHANGELOG = [
+  { v: '0.71', data: '2026-12-22', testo: 'App molto più veloce: i dati stanno su un server nuovo (in Europa) invece che sul foglio Google. Il foglio, il calendario e Google Contatti si aggiornano da soli pochi secondi dopo. Se la rete cade mentre salvi, l\'app riprova da sola senza fare doppioni. Il foglio dati ora è solo una copia: le modifiche si fanno dall\'app. PIN, Face ID e notifiche restano gli stessi.' },
   { v: '0.70', data: '2026-12-18', testo: 'App più veloce: dal telefono, dopo il Face ID le date compaiono subito (copia cifrata sul telefono, si apre solo col tuo Face ID) e si aggiornano da sole un attimo dopo. Serve iOS 18 o più recente; la prima volta dopo l\'aggiornamento entra come prima. In più il server tiene i dati sempre pronti: niente più aperture da 10 secondi la mattina.' },
   { v: '0.69', data: '2026-12-16', testo: 'In Altro (tocca il tuo nome in alto) c\'è la scheda tecnica aggiornata della band in PDF, da aprire o girare al service.' },
   { v: '0.68', data: '2026-12-16', testo: 'Nuovo show (Progetti → il suo nome): la Scaletta ha tutti i blocchi in ordine, dalla sveglia al finale, con i loro brani e chi canta. Aggiornati anche il concept e il filo della serata. I brani rimasti fuori sono nel repertorio in fondo.' },
@@ -521,9 +522,10 @@ var CHANGELOG = [
 ];
 
 // ─── Collegamento al server
-// Dentro Apps Script c'è google.script.run. Sulla pagina esterna (GitHub Pages) lo imitiamo con fetch()
-// verso la web app, senza cookie Google: stesso codice, niente problema "/u/1/" con più account nel browser.
-var API_URL = 'https://script.google.com/macros/s/AKfycbzFQTgnms2pa01cVrtcpC-oy5PH21eZ1sbL9S4QefigTmYcA0hdAGypQEN2Cbcn19T0/exec';
+// Dentro Apps Script c'è google.script.run (che passa la chiamata al server nuovo). Sulla pagina esterna (GitHub Pages) lo
+// imitiamo con fetch() verso il server Cloudflare, senza cookie.
+var API_URL = 'https://tribute-a.tribute-a-server.workers.dev/';
+var NUOVO = !/script\.google\.com/.test(API_URL); // true = server Cloudflare (cartella cloudflare/): risponde subito, Google lavora in sottofondo
 var FUORI = typeof google === 'undefined' || !google.script; // true = pagina su GitHub Pages (lì funziona il Face ID)
 if (FUORI) {
   var chiamaApi = function (ok, ko) {
@@ -539,17 +541,18 @@ if (FUORI) {
           IN_ATTESA.push(function (tok) { if (tok) { args[0] = tok; r[fn].apply(null, args); } else if (ko) ko(new Error('Accesso non riuscito.')); });
           return;
         }
-        // Google ogni tanto risponde con una sua pagina d'errore: le letture si ritentano da sole, i salvataggi
-        // no (potrebbero essere già andati a buon fine: meglio che la persona controlli e riprovi).
-        var tentativi = fn === 'azione' ? 1 : 3;
+        // Se la rete cade si ritenta da soli. I salvataggi hanno un numero (rid): il server nuovo riconosce la stessa richiesta e
+        // non la fa due volte. Con il vecchio server su Google i salvataggi non si ritentano (potevano essere già andati a buon fine).
+        var tentativi = fn === 'azione' && !NUOVO ? 1 : 3, corpo = { fn: fn, args: args };
+        if (fn === 'azione' && NUOVO) corpo.rid = 'r' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) + '0000';
         var prova = function () {
           tentativi--;
           fetch(API_URL, { method: 'POST', credentials: 'omit', redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo) })
             .then(function (x) { return x.text(); })
             .then(function (t) {
               var j;
-              try { j = JSON.parse(t); } catch (e) { throw new Error('risposta non valida da Google'); }
+              try { j = JSON.parse(t); } catch (e) { throw new Error('risposta non valida dal server'); }
               if (j.ok) { if (ok) ok(j.r); } else if (ko) ko(new Error(j.e));
             })
             .catch(function (err) {
@@ -2916,7 +2919,7 @@ function anticipaSimili(daPrev) {
 }
 // preventivo salvato: il server lo porta nel calendario adesso, senza far aspettare nessuno
 function svegliaCalendario() {
-  if (!SESS) return;
+  if (!SESS || NUOVO) return; // il server nuovo lo fa da solo
   if (occupato || CODA.length) { setTimeout(svegliaCalendario, 3000); return; }
   google.script.run.withSuccessHandler(function (d) {
     if (d && d.avviso) avviso(d.avviso, /^⚠/.test(d.avviso), 9000);
